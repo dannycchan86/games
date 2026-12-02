@@ -28,7 +28,8 @@ export default {
     root.innerHTML = `
       <div class="g-head">
         <div class="g-score"><span id="whLeft"></span></div>
-        <label class="g-score" style="gap:8px; cursor:pointer; font-size:.95rem;">
+        <label class="g-score" style="gap:8px; cursor:pointer; font-size:.95rem;"
+               data-tip="Winners leave the wheel, so everyone gets a turn">
           <input type="checkbox" id="whRemove" style="width:18px;height:18px;accent-color:var(--violet);">
           Remove after pick
         </label>

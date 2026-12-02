@@ -460,6 +460,51 @@ textarea { line-height: 1.55; min-height: 180px; }
 }
 .wheel-result.show { opacity: 1; transform: translateX(-50%) scale(1.08); }
 
+/* tooltips — instant, styled, keyboard-friendly (native title is slow/invisible) */
+[data-tip] { position: relative; }
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute; top: calc(100% + 9px); left: 50%;
+  transform: translateX(-50%) translateY(-4px) scale(.92);
+  background: var(--ink); color: #fff;
+  font-family: var(--font-body); font-weight: 800; font-size: .78rem; line-height: 1.25;
+  padding: 7px 12px; border-radius: 9px; white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(45, 42, 69, .35);
+  opacity: 0; pointer-events: none; z-index: 120;
+  transition: opacity .15s ease, transform .15s cubic-bezier(.34,1.56,.64,1);
+}
+[data-tip]::before {
+  content: "";
+  position: absolute; top: calc(100% + 3px); left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent; border-bottom-color: var(--ink);
+  opacity: 0; pointer-events: none; z-index: 120;
+  transition: opacity .15s ease;
+}
+[data-tip]:hover::after, [data-tip]:focus-visible::after,
+[data-tip]:hover::before, [data-tip]:focus-visible::before {
+  opacity: 1; transform: translateX(-50%);
+}
+[data-tip]:hover::after, [data-tip]:focus-visible::after {
+  transform: translateX(-50%) scale(1);
+  transition-delay: .08s;
+}
+[data-tip]:hover::before, [data-tip]:focus-visible::before { transition-delay: .08s; }
+/* buttons at the bottom of the game stage open their tooltip upward */
+.g-foot [data-tip]::after { top: auto; bottom: calc(100% + 9px); }
+.g-foot [data-tip]::before {
+  top: auto; bottom: calc(100% + 3px);
+  border-bottom-color: transparent; border-top-color: var(--ink);
+}
+.g-head [data-tip]::after { white-space: normal; width: max-content; max-width: 240px; text-align: center; }
+
+/* tooltips that would clip at the viewport edge flip to the left side */
+[data-tip].tip-left::after {
+  left: auto; right: 0; transform: translateY(-4px) scale(.92);
+}
+[data-tip].tip-left:hover::after, [data-tip].tip-left:focus-visible::after { transform: scale(1); }
+[data-tip].tip-left::before { left: auto; right: 14px; transform: none; }
+
 /* confetti + toast */
 #confettiCanvas {
   position: fixed; inset: 0; width: 100vw; height: 100vh;

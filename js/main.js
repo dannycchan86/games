@@ -232,7 +232,8 @@ function play(game) {
   const remix = document.createElement('button');
   remix.className = 'switch-chip remix-chip';
   remix.textContent = '✨';
-  remix.title = 'Remix: same game, fresh version of this topic';
+  remix.dataset.tip = 'Remix — same game, fresh questions';
+  remix.setAttribute('aria-label', 'Remix: same game, fresh questions');
   remix.onclick = () => { doRemix(); play(currentGame); };
   switcher.appendChild(remix);
 
@@ -241,10 +242,13 @@ function play(game) {
     const chip = document.createElement('button');
     chip.className = 'switch-chip' + (g === game ? ' active' : '');
     chip.textContent = g.icon;
-    chip.title = g.name;
+    chip.dataset.tip = g === game ? `${g.name} (playing now)` : `Switch to ${g.name}`;
+    chip.setAttribute('aria-label', chip.dataset.tip);
     chip.onclick = () => { if (g !== currentGame) { sfx.click(); play(g); } };
     switcher.appendChild(chip);
   }
+  // chips near the right edge flip their tooltip inward so it never clips
+  [...switcher.children].slice(-2).forEach(c => c.classList.add('tip-left'));
 
   const stage = $('gameStage');
   stage.innerHTML = '';

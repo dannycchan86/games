@@ -26,9 +26,9 @@ export default {
       </div>
       <div class="g-body"><div class="g-canvas-wrap" id="fcWrap"></div></div>
       <div class="g-foot fc-hud">
-        <button class="btn btn-again" id="fcAgain">↻ Practice again</button>
-        <button class="btn" id="fcFlip">Flip card ⤾</button>
-        <button class="btn btn-know" id="fcKnow">Got it ✓</button>
+        <button class="btn btn-again" id="fcAgain" data-tip="Not sure yet — this card comes back later (←)">↻ Practice again</button>
+        <button class="btn" id="fcFlip" data-tip="See the other side (space bar, or tap the card)">Flip card ⤾</button>
+        <button class="btn btn-know" id="fcKnow" data-tip="I knew it — remove from the deck (→)">Got it ✓</button>
       </div>`;
 
     const wrap = root.querySelector('#fcWrap');
