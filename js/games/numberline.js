@@ -17,7 +17,7 @@ export default {
   name: 'Number Line',
   icon: '📏',
   accent: 'var(--mint)',
-  tagline: 'Drag the marker to where the number lives!',
+  tagline: 'Walk your number buddy to where the number lives!',
   needsPairs: false,
   badge: '3D',
 
@@ -113,26 +113,81 @@ export default {
     const prompt = new THREE.Mesh(
       new THREE.BoxGeometry(4.6, 1.5, 0.12),
       [null, null, null, null, null, null]);
-    prompt.position.y = 1.5;
+    prompt.position.y = 1.78;
     scene.add(prompt);
 
-    /* ── markers: the student's pin and the answer ghost ── */
-    function makePin(color) {
-      const g = new THREE.Group();
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 18),
-        new THREE.MeshStandardMaterial({ color, roughness: 0.4 }));
-      ball.position.y = 0.62;
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.5, 20),
-        new THREE.MeshStandardMaterial({ color, roughness: 0.4 }));
-      tip.rotation.x = Math.PI;
-      tip.position.y = 0.25;
-      g.add(ball, tip);
-      g.position.y = LINE_Y;
-      return g;
+    /* ── critters: the student's buddy and the answer's twin ── */
+    // A little round character built from primitives, with a canvas-drawn face
+    // that changes expression. The cone tip still points at the exact value.
+    function makeFace() {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 256;
+      const c = cv.getContext('2d');
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      let state = 'idle';
+      function draw(blink = false) {
+        c.clearRect(0, 0, 256, 256);
+        c.fillStyle = c.strokeStyle = '#2d2a45';
+        c.lineWidth = 11; c.lineCap = 'round';
+        for (const ex of [88, 168]) {
+          if (state === 'happy') {                       // ^ ^ eyes
+            c.beginPath(); c.arc(ex, 116, 17, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+          } else if (blink) {
+            c.beginPath(); c.moveTo(ex - 14, 108); c.lineTo(ex + 14, 108); c.stroke();
+          } else {
+            c.beginPath(); c.arc(ex, 108, 14, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#ffffff';
+            c.beginPath(); c.arc(ex + 4, 103, 4.5, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#2d2a45';
+          }
+        }
+        c.beginPath();
+        if (state === 'happy') { c.arc(128, 146, 36, Math.PI * 0.12, Math.PI * 0.88); c.stroke(); }
+        else if (state === 'sad') { c.arc(128, 198, 28, Math.PI * 1.18, Math.PI * 1.82); c.stroke(); }
+        else if (state === 'drag') { c.arc(128, 166, 15, 0, Math.PI * 2); c.fill(); }   // ooh!
+        else { c.arc(128, 150, 23, Math.PI * 0.22, Math.PI * 0.78); c.stroke(); }       // smile
+        if (state === 'sad') {                           // one little tear
+          c.fillStyle = '#74c0fc';
+          c.beginPath(); c.arc(70, 142, 9, 0, Math.PI * 2); c.fill();
+        }
+        tex.needsUpdate = true;
+      }
+      draw();
+      return { tex, set(s) { if (s !== state) { state = s; draw(); } }, blink(b) { draw(b); }, get state() { return state; } };
     }
-    const pin = makePin(0xf783ac);
+
+    function makeCritter(color) {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.45 });
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.42, 20), mat);
+      tip.rotation.x = Math.PI;
+      tip.position.y = 0.21;
+      const feet = [-0.19, 0.19].map(x => {
+        const f = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), mat);
+        f.position.set(x, 0.42, 0.2);        // in front of the cone, so steps read
+        return f;
+      });
+      const torso = new THREE.Group();                   // body + face bob together
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.37, 28, 20), mat);
+      body.position.y = 0.88;
+      const face = makeFace();
+      const facePlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.56, 0.56),
+        new THREE.MeshBasicMaterial({ map: face.tex, transparent: true }));
+      facePlane.position.set(0, 0.9, 0.39);   // just in front of the head sphere
+      torso.add(body, facePlane);
+      g.add(tip, ...feet, torso);
+      g.position.y = LINE_Y;
+      return { g, torso, feet, face };
+    }
+
+    const buddy = makeCritter(0xf783ac);
+    const pin = buddy.g;
     scene.add(pin);
-    const ghost = makePin(0x38d9a9);
+    const twin = makeCritter(0x38d9a9);
+    twin.face.set('happy');
+    const ghost = twin.g;
     ghost.visible = false;
     scene.add(ghost);
 
@@ -143,7 +198,7 @@ export default {
     const bubble = new THREE.Mesh(
       new THREE.PlaneGeometry(0.98, 0.46),
       new THREE.MeshBasicMaterial({ transparent: true }));
-    bubble.position.y = 1.32;
+    bubble.position.set(0, 1.62, 0.45);     // in front of the prompt card's plane
     pin.add(bubble);
     let bubbleText = null;
     function updateBubble() {
@@ -160,22 +215,23 @@ export default {
 
     /* ── anim state ── */
     let popT = 1, ghostT = 1, spinT = 1, shakeT = 0;
+    let hopT = 1, prevX = 0, lean = 0, walkPhase = 0, blinkIn = 2.5;
 
     const edgeMat = new THREE.MeshStandardMaterial({ color: 0xd8f5ec });
     function showItem() {
       phase = 'drag';
       checkBtn.disabled = true;
       pin.position.x = 0;
-      pin.children.forEach(m => m.material.color.set(0xf783ac));
+      buddy.face.set('idle');
       ghost.visible = false;
-      popT = 0; spinT = 1;
+      popT = 0; spinT = 1; hopT = 1; prevX = 0;
       prompt.material[4]?.map?.dispose();
       const tex = textTexture(qs[idx].display, { border: '#38d9a9', height: 420 });
       prompt.material = [edgeMat, edgeMat, edgeMat, edgeMat,
         new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }),
         new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })];
       updateBubble();
-      status('Slide the pin — its bubble shows where you are!');
+      status('Slide your buddy — the bubble shows where you are!');
       root.querySelector('#nlCount').textContent = `${idx + 1} / ${qs.length}`;
       root.querySelector('#nlBar').style.width = `${(idx / qs.length) * 100}%`;
     }
@@ -199,6 +255,7 @@ export default {
       dragging = true;
       wrap.setPointerCapture?.(e.pointerId);
       pin.position.x = worldX(e);
+      buddy.face.set('drag');                  // ooh — picked up!
       updateBubble();
       checkBtn.disabled = false;
       sfx.click();
@@ -206,7 +263,10 @@ export default {
     const move = e => {
       if (dragging && phase === 'drag') { pin.position.x = worldX(e); updateBubble(); }
     };
-    const up = () => { dragging = false; };
+    const up = () => {
+      dragging = false;
+      if (phase === 'drag') buddy.face.set('idle');
+    };
     wrap.addEventListener('pointerdown', down);
     wrap.addEventListener('pointermove', move);
     wrap.addEventListener('pointerup', up);
@@ -248,14 +308,15 @@ export default {
         root.querySelector('#nlScore').textContent = `⭐ ${score}`;
         pin.position.x = toX(target);                 // snap to the exact spot
         updateBubble();                               // bubble shows the exact value
-        spinT = 0;
+        buddy.face.set('happy');
+        spinT = 0; hopT = 0;                          // spin + double hop
         sfx.correct();
         confetti({ count: 80, y: 0.6 });
         status(`🎯 ${dist < tolerance / 4 ? 'Bullseye' : 'Spot on'}! <b>${esc(display)}</b> = ${fmt(target)} (+${pts})`, 'good');
         setTimeout(next, 1400);
       } else {
         missed.push(qs[idx]);
-        pin.children.forEach(m => m.material.color.set(0xe03131));
+        buddy.face.set('sad');
         ghost.visible = true;
         ghost.position.x = toX(target);
         ghostT = 0;
@@ -300,14 +361,44 @@ export default {
     stage.start((dt, t) => {
       popT = Math.min(1, popT + dt * 2.2);
       prompt.scale.setScalar(0.65 + 0.35 * easeOutCubic(popT));
-      prompt.position.y = 1.5 + Math.sin(t * 1.6) * 0.06;
+      prompt.position.y = 1.78 + Math.sin(t * 1.6) * 0.06;
       spinT = Math.min(1, spinT + dt * 1.6);
       pin.rotation.y = (1 - easeOutCubic(spinT)) * Math.PI * 2;
-      pin.children[0].position.y = 0.62 + (phase === 'drag' && !dragging ? Math.sin(t * 3) * 0.05 : 0);
+
+      // victory double-hop: a big jump, then a small one
+      hopT = Math.min(2, hopT + dt * 3.2);
+      pin.position.y = LINE_Y + (hopT < 1 ? Math.sin(hopT * Math.PI) * 0.55
+        : hopT < 2 ? Math.sin((hopT - 1) * Math.PI) * 0.22 : 0);
+
+      // lean into the drag, like running — and walk the feet
+      const vx = dt > 0 ? (pin.position.x - prevX) / dt : 0;
+      prevX = pin.position.x;
+      lean += (THREE.MathUtils.clamp(-vx * 0.09, -0.25, 0.25) - lean) * Math.min(1, dt * 9);
+      const walking = Math.abs(vx) > 0.4 && phase === 'drag';
+      walkPhase += dt * (walking ? 17 : 6);
+      for (let i = 0; i < 2; i++) {
+        const lift = walking ? Math.max(0, Math.sin(walkPhase + i * Math.PI)) * 0.11 : 0;
+        buddy.feet[i].position.y += (0.42 + lift - buddy.feet[i].position.y) * Math.min(1, dt * 14);
+      }
+
+      // idle breathing bob + happy wiggle for the twin
+      buddy.torso.position.y = (phase === 'drag' && !dragging ? Math.sin(t * 3) * 0.045 : 0);
       ghostT = Math.min(1, ghostT + dt * 2.5);
-      if (ghost.visible) ghost.scale.setScalar(Math.max(0.01, easeOutBack(ghostT)));
+      if (ghost.visible) {
+        ghost.scale.setScalar(Math.max(0.01, easeOutBack(ghostT)));
+        ghost.rotation.z = Math.sin(t * 5) * 0.08;    // cheerful wave-wobble
+        twin.torso.position.y = Math.abs(Math.sin(t * 4)) * 0.1;
+      }
+
+      // blink every few seconds (not over happy/sad reactions)
+      blinkIn -= dt;
+      if (blinkIn < 0 && (buddy.face.state === 'idle' || buddy.face.state === 'drag')) {
+        if (blinkIn < -0.13) { buddy.face.blink(false); blinkIn = 2 + Math.random() * 2.5; }
+        else buddy.face.blink(true);
+      }
+
       shakeT = Math.max(0, shakeT - dt);
-      pin.rotation.z = shakeT > 0 ? Math.sin(t * 60) * shakeT * 0.3 : 0;
+      pin.rotation.z = shakeT > 0 ? Math.sin(t * 60) * shakeT * 0.3 : lean;
     });
 
     return () => {
