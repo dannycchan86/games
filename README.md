@@ -1,7 +1,7 @@
 # 🎡 Activity Creator
 
 A tiny game-making engine for teachers. Paste your lesson content once — get a whole
-arcade of classroom games: **3D Flashcards, Quiz, Maze Chase, Space Blast, Match-Up, Memory, and a 3D Spin-the-Wheel.**
+arcade of classroom games: **3D Flashcards, Quiz, Maze Chase, Space Blast, Say It (speech recognition), Match-Up, Memory, and a 3D Spin-the-Wheel.**
 
 No build step, no sign-up, no server. Plain HTML + ES modules + Three.js.
 
@@ -38,10 +38,14 @@ Content Engine                     Game Template Engine
 - **`js/three-kit.js`** — shared Three.js harness (renderer lifecycle, resize,
   text-to-texture with auto-fit/wrap).
 - **`js/fx.js`** — confetti, a synthesized sound kit (zero audio assets), toasts.
-- **`js/games/*.js`** — the seven templates. Wheel + Flashcards are WebGL (Three.js);
+- **`js/games/*.js`** — the eight templates. Wheel + Flashcards are WebGL (Three.js);
   Quiz, Memory, and Match-Up are DOM for accessibility and touch; Maze Chase and
   Space Blast are canvas 2D arcades (tile grid + BFS chase AI; descending answer
-  pods + laser, with mouse/keyboard/touch controls).
+  pods + laser, with mouse/keyboard/touch controls); Say It uses the Web Speech API
+  (Chrome/Edge) — students say the answer out loud and a fuzzy matcher
+  (`js/games/sayit-match.js`, unit-tested via `node --test tests/*.test.mjs`) checks it.
+  Nothing is recorded or uploaded — only in-memory transcripts. Alternatives can be
+  added to any answer with `|`: `Dog = Perro | El perro`.
 - **`js/main.js`** — the shell: three screens (Create → Pick → Play), localStorage
   persistence ("My activities"), and the instant game switcher.
 
