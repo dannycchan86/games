@@ -1,7 +1,7 @@
 # 🎡 Activity Creator
 
 A tiny game-making engine for teachers. Paste your lesson content once — get a whole
-arcade of classroom games: **3D Flashcards, Quiz, Match-Up, Memory, and a 3D Spin-the-Wheel.**
+arcade of classroom games: **3D Flashcards, Quiz, Maze Chase, Match-Up, Memory, and a 3D Spin-the-Wheel.**
 
 No build step, no sign-up, no server. Plain HTML + ES modules + Three.js.
 
@@ -38,8 +38,9 @@ Content Engine                     Game Template Engine
 - **`js/three-kit.js`** — shared Three.js harness (renderer lifecycle, resize,
   text-to-texture with auto-fit/wrap).
 - **`js/fx.js`** — confetti, a synthesized sound kit (zero audio assets), toasts.
-- **`js/games/*.js`** — the five templates. Wheel + Flashcards are WebGL (Three.js);
-  Quiz, Memory, and Match-Up are DOM for accessibility and touch.
+- **`js/games/*.js`** — the six templates. Wheel + Flashcards are WebGL (Three.js);
+  Quiz, Memory, and Match-Up are DOM for accessibility and touch; Maze Chase is
+  canvas 2D (tile grid, BFS chase AI, input buffering, swipe + D-pad on mobile).
 - **`js/main.js`** — the shell: three screens (Create → Pick → Play), localStorage
   persistence ("My activities"), and the instant game switcher.
 
