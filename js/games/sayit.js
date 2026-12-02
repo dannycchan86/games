@@ -17,6 +17,9 @@ const LANG_KEY = 'activity-creator:sayit-lang';
 const MAX_TRIES = 3;
 const LISTEN_MS = 6000;
 
+// Which side gets prompted, remembered per content set for this page session.
+const swapPref = new Map();
+
 export default {
   id: 'sayit',
   name: 'Say It',
@@ -40,7 +43,23 @@ export default {
       return () => {};
     }
 
-    const qs = shuffle(items);
+    // Direction: with "Venus = Hottest planet" the clue is the wordier side, so
+    // by default prompt whichever side has more words and ask kids to SAY the
+    // shorter one ("Hottest planet" → say "Venus"; "Dog" → say "Perro").
+    // The ⇄ button flips it, remembered per content set until reload.
+    const words = s => String(s).trim().split(/\s+/).filter(Boolean).length;
+    const avg = ns => ns.reduce((a, b) => a + b, 0) / (ns.length || 1);
+    const defaultSwap = avg(items.map(i => words(splitAnswer(i.definition).answer)))
+      > avg(items.map(i => words(i.term)));
+    const sig = items.map(i => i.term).join('|');
+    const swapped = swapPref.has(sig) ? swapPref.get(sig) : defaultSwap;
+
+    const qs = shuffle(items).map(it => {
+      const { answer, alternatives } = splitAnswer(it.definition);
+      return swapped
+        ? { prompt: answer, answer: it.term, alternatives: [] }
+        : { prompt: it.term, answer, alternatives };
+    });
     let idx = 0, score = 0, said = 0, tries = 0;
     let lang = localStorage.getItem(LANG_KEY) ?? 'en-US';
     const missed = [];
@@ -79,6 +98,7 @@ export default {
           <div class="g-score"><span id="siScore">⭐ 0</span></div>
           <div class="g-progress"><i id="siBar"></i></div>
           <select id="siLang" class="sayit-lang" data-tip="Language students answer in"></select>
+          <button class="btn sayit-swap" id="siSwap" data-tip="Swap direction — ask the other side">⇄</button>
           <span class="fc-count" id="siCount"></span>
         </div>
         <div class="g-body" style="gap:10px;">
@@ -99,6 +119,10 @@ export default {
       }
       sel.value = LANGS.some(l => l[0] === lang) ? lang : 'en-US';
       sel.onchange = () => { lang = sel.value; localStorage.setItem(LANG_KEY, lang); };
+      root.querySelector('#siSwap').onclick = () => {
+        swapPref.set(sig, !swapped);
+        api.restart();
+      };
 
       stage = createStage(root.querySelector('#siWrap'), { z: 7 });
       const geo = new THREE.BoxGeometry(5, 3.2, 0.14);
@@ -120,18 +144,14 @@ export default {
       showItem();
     }
 
-    const current = () => {
-      const item = qs[idx];
-      const { answer, alternatives } = splitAnswer(item.definition);
-      return { item, answer, alternatives };
-    };
+    const current = () => qs[idx];
 
     function showItem() {
       tries = 0;
       spinTarget = 0;
       card.rotation.y = 0;
       popT = 0;
-      const tex = textTexture(qs[idx].term, { border: '#f783ac' });
+      const tex = textTexture(qs[idx].prompt, { border: '#f783ac' });
       card.material[4]?.map?.dispose();
       card.material[5]?.map?.dispose();
       card.material[4] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 });
@@ -198,9 +218,10 @@ export default {
     }
 
     function handle(cands) {
-      const { item, answer, alternatives } = current();
-      const heard = cands[0] ?? '';
-      const ok = cands.some(c => isCorrect(c, answer, alternatives));
+      const { answer, alternatives } = current();
+      const matched = cands.find(c => isCorrect(c, answer, alternatives));
+      const heard = matched ?? cands[0] ?? '';   // show the transcript that won
+      const ok = matched !== undefined;
       if (ok) {
         said++;
         score += [100, 60, 30][Math.min(tries, 2)];
@@ -217,7 +238,7 @@ export default {
         shakeT = 0.5;
         sfx.wrong();
         if (tries >= MAX_TRIES) {
-          missed.push(item);
+          missed.push(current());
           status(`🗣️ You said “${esc(heard)}” — the answer was <b>${esc(answer)}</b>`, 'bad');
           speak(answer);                     // per spec: show AND speak it
           setTimeout(next, 2200);
@@ -240,7 +261,7 @@ export default {
       confetti({ count: pct === 1 ? 220 : 120 });
       const missedHtml = missed.length
         ? `<p class="sayit-missed">To practice: ${missed.map(m =>
-            `<b>${esc(m.term)}</b> → ${esc(splitAnswer(m.definition).answer)}`).join(' · ')}</p>`
+            `<b>${esc(m.prompt)}</b> → ${esc(m.answer)}`).join(' · ')}</p>`
         : '';
       root.querySelector('.g-body').innerHTML = `
         <div class="g-end">

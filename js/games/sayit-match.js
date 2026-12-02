@@ -88,10 +88,32 @@ export function toNumber(s) {
   return wordsToNumber(raw);
 }
 
+// Leading filler that shouldn't fail an answer: "THE hottest planet",
+// "IT IS Venus", "EL perro". Stripped from both sides before comparing;
+// at least one word is always kept.
+const FILLERS = new Set([
+  'the', 'a', 'an', 'it', 'is', 'its', 'that', 'thats',
+  'el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas', 'es',
+  'le', 'les', 'une', 'du', 'des', 'cest',
+  'der', 'die', 'das', 'ein', 'eine',
+]);
+function stripLead(s) {
+  const toks = s.split(' ');
+  let i = 0;
+  while (i < toks.length - 1 && FILLERS.has(toks[i])) i++;
+  return toks.slice(i).join(' ');
+}
+
 export function isCorrect(heard, answer, alternatives = []) {
   const h = normalize(heard);
   if (!h) return false;
   const hn = toNumber(heard);
+  const close = (a, b) => {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const letters = b.replace(/\s/g, '').length;
+    return levenshtein(a, b) <= (letters < 6 ? 1 : 2);
+  };
   for (const cand of [answer, ...alternatives]) {
     const c = normalize(cand);
     if (!c) continue;
@@ -103,8 +125,8 @@ export function isCorrect(heard, answer, alternatives = []) {
       if (Math.abs(hn - cn) < 1e-9) return true;
       continue;
     }
-    const letters = c.replace(/\s/g, '').length;
-    if (levenshtein(h, c) <= (letters < 6 ? 1 : 2)) return true;
+    if (close(h, c)) return true;
+    if (close(stripLead(h), stripLead(c))) return true;
   }
   return false;
 }

@@ -41,7 +41,7 @@ test('longer answers (6+ letters) allow distance 2', () => {
 
 test('alternatives are accepted', () => {
   assert.ok(isCorrect('el perro', 'Perro', ['El perro']));
-  assert.ok(!isCorrect('los perros', 'Perro', []));
+  assert.ok(!isCorrect('los gatos', 'Perro', []));   // different word stays wrong
 });
 
 test('empty or junk input is never correct', () => {
@@ -87,6 +87,15 @@ test('close-but-wrong numbers are rejected (no fuzzy match between numbers)', ()
   assert.ok(!isCorrect('fifty six', '58'));
   assert.ok(!isCorrect('fifteen', '16'));
   assert.ok(!isCorrect('sixty', '16'));
+});
+
+test('leading filler words are forgiven on either side', () => {
+  assert.ok(isCorrect('the hottest planet', 'Hottest planet'));
+  assert.ok(isCorrect('hottest planet', 'The hottest planet'));
+  assert.ok(isCorrect('it is venus', 'Venus'));
+  assert.ok(isCorrect('el perro', 'Perro'));       // article, no alternative needed
+  assert.ok(!isCorrect('coldest planet', 'Hottest planet'));
+  assert.ok(!isCorrect('the', 'Perro'));           // filler alone is never an answer
 });
 
 test('splitAnswer separates alternatives on |', () => {
