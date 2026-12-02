@@ -90,6 +90,8 @@ export const sfx = {
   correct: () => { blip(523, { dur: 0.1, type: 'triangle' }); blip(784, { dur: 0.16, type: 'triangle', when: 0.09 }); },
   wrong:   () => blip(180, { dur: 0.22, type: 'sawtooth', gain: 0.07, slide: -60 }),
   tickSoft:() => blip(900, { dur: 0.03, type: 'square', gain: 0.03 }),
+  laser:   () => blip(880, { dur: 0.09, type: 'square', gain: 0.05, slide: -600 }),
+  boom:    () => { blip(110, { dur: 0.3, type: 'sawtooth', gain: 0.14, slide: -70 }); blip(55, { dur: 0.35, type: 'triangle', gain: 0.12, slide: -25 }); },
   win: () => {
     [523, 659, 784, 1047].forEach((f, i) => blip(f, { dur: 0.18, type: 'triangle', when: i * 0.11, gain: 0.12 }));
   },

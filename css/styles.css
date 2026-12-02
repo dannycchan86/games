@@ -261,6 +261,19 @@ textarea { line-height: 1.55; min-height: 180px; }
 .switch-chip:hover { transform: translateY(-2px); border-color: var(--primary); }
 .switch-chip.active { border-color: var(--primary); background: #f0ecff; box-shadow: 0 3px 10px rgba(132,94,247,.25); }
 
+/* remix */
+.remix-btn {
+  background: linear-gradient(135deg, var(--sunshine), var(--tangerine));
+  color: #5f3dc4; box-shadow: 0 6px 18px rgba(255, 169, 77, .35);
+  margin-left: auto;
+}
+.remix-btn:hover { box-shadow: 0 10px 24px rgba(255, 169, 77, .5); }
+.remix-chip {
+  background: linear-gradient(135deg, var(--sunshine), var(--tangerine));
+  border-color: transparent;
+}
+.remix-chip:hover { border-color: var(--tangerine); transform: translateY(-2px) rotate(8deg); }
+
 .game-stage {
   background: var(--card); border-radius: calc(var(--radius) + 6px);
   box-shadow: var(--shadow); min-height: 68vh;
@@ -398,6 +411,7 @@ textarea { line-height: 1.55; min-height: 180px; }
   max-width: 86%; text-align: center;
 }
 .maze-hint { color: var(--ink-soft); font-weight: 700; font-size: .85rem; }
+.blast-wrap { background: linear-gradient(180deg, #120e2b, #241a4e 70%, #2c1f5e); }
 .maze-dpad {
   position: absolute; right: 12px; bottom: 12px;
   display: none; grid-template-areas: ". u ." "l . r" ". d .";

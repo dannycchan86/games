@@ -1,7 +1,7 @@
 # 🎡 Activity Creator
 
 A tiny game-making engine for teachers. Paste your lesson content once — get a whole
-arcade of classroom games: **3D Flashcards, Quiz, Maze Chase, Match-Up, Memory, and a 3D Spin-the-Wheel.**
+arcade of classroom games: **3D Flashcards, Quiz, Maze Chase, Space Blast, Match-Up, Memory, and a 3D Spin-the-Wheel.**
 
 No build step, no sign-up, no server. Plain HTML + ES modules + Three.js.
 
@@ -38,9 +38,10 @@ Content Engine                     Game Template Engine
 - **`js/three-kit.js`** — shared Three.js harness (renderer lifecycle, resize,
   text-to-texture with auto-fit/wrap).
 - **`js/fx.js`** — confetti, a synthesized sound kit (zero audio assets), toasts.
-- **`js/games/*.js`** — the six templates. Wheel + Flashcards are WebGL (Three.js);
-  Quiz, Memory, and Match-Up are DOM for accessibility and touch; Maze Chase is
-  canvas 2D (tile grid, BFS chase AI, input buffering, swipe + D-pad on mobile).
+- **`js/games/*.js`** — the seven templates. Wheel + Flashcards are WebGL (Three.js);
+  Quiz, Memory, and Match-Up are DOM for accessibility and touch; Maze Chase and
+  Space Blast are canvas 2D arcades (tile grid + BFS chase AI; descending answer
+  pods + laser, with mouse/keyboard/touch controls).
 - **`js/main.js`** — the shell: three screens (Create → Pick → Play), localStorage
   persistence ("My activities"), and the instant game switcher.
 
@@ -50,6 +51,10 @@ Content Engine                     Game Template Engine
   hint when the content is a bare list; Flashcards and Wheel always work.
 - Quiz distractors are pulled from the *other* answers in the same activity — same topic,
   so they're plausible, with no API round-trip.
+- **✨ Remix** (`js/remix.js`) regenerates the content itself, one tap, from the picker or
+  mid-game: math patterns mint brand-new problems in the teacher's difficulty band,
+  starter packs swap in words from an extended pool, and everything else alternates
+  between flipped (answers become questions) and reshuffled variants.
 - The wheel's winning-slice math is exact: the face is a `CircleGeometry` looking straight
   at the camera, the whole wheel group rotates only about Z, and the winner is
   `round(rotation / sliceAngle) mod n`. It freezes after landing so the result can't drift.

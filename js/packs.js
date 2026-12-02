@@ -11,6 +11,16 @@ Fish = Pez
 Rabbit = Conejo
 Cow = Vaca
 Lion = León`,
+    pool: `Elephant = Elefante
+Bear = Oso
+Duck = Pato
+Pig = Cerdo
+Sheep = Oveja
+Monkey = Mono
+Wolf = Lobo
+Turtle = Tortuga
+Mouse = Ratón
+Frog = Rana`,
   },
   {
     id: 'planets', emoji: '🪐', label: 'The Planets',
@@ -47,6 +57,16 @@ enough
 people
 again
 always`,
+    pool: `different
+important
+together
+children
+question
+sentence
+mountain
+beautiful
+remember
+tomorrow`,
   },
   {
     id: 'states-matter', emoji: '🧊', label: 'States of Matter',
@@ -58,6 +78,12 @@ Melting = Solid turning into liquid
 Freezing = Liquid turning into solid
 Evaporation = Liquid turning into gas
 Condensation = Gas turning into liquid`,
+    pool: `Sublimation = Solid turning straight into gas
+Deposition = Gas turning straight into solid
+Boiling = Fast evaporation with bubbles
+Plasma = Super-hot gas with charged particles
+Mixture = Two or more things stirred together
+Dissolving = A solid disappearing into a liquid`,
   },
 ];
 

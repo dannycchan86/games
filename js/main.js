@@ -6,6 +6,7 @@
 
 import { parseContent, itemsToText } from './parser.js';
 import { PACKS, buildAIPrompt } from './packs.js';
+import { remixActivity } from './remix.js';
 import { toast, sfx } from './fx.js';
 
 import flashcards from './games/flashcards.js';
@@ -14,8 +15,9 @@ import quiz from './games/quiz.js';
 import memory from './games/memory.js';
 import match from './games/match.js';
 import maze from './games/maze.js';
+import invaders from './games/invaders.js';
 
-const GAMES = [flashcards, quiz, maze, match, memory, wheel];
+const GAMES = [flashcards, quiz, maze, invaders, match, memory, wheel];
 const STORE_KEY = 'activity-creator:saved';
 
 /* ---------- state ---------- */
@@ -73,6 +75,9 @@ makeBtn.onclick = () => {
     id: activity.id ?? `a${Date.now().toString(36)}`,
     title: titleInput.value.trim() || 'My Activity',
     items,
+    baseItems: items,          // remix always derives from the teacher's original
+    packId: activity.packId ?? null,
+    remixCount: 0,
   };
   saveActivity(activity);
   sfx.click();
@@ -89,7 +94,7 @@ for (const pack of PACKS) {
   b.onclick = () => {
     titleInput.value = pack.title;
     contentInput.value = pack.content;
-    activity = { title: pack.title, items: [] };   // new id on save
+    activity = { title: pack.title, items: [], packId: pack.id };   // new id on save
     refreshParse();
     sfx.click();
     toast(`Loaded “${pack.label}” — hit Make my games!`);
@@ -132,7 +137,10 @@ function renderSaved() {
     open.className = 'open-saved';
     open.innerHTML = `${escHtml(act.title)} <small>${act.items.length} items</small>`;
     open.onclick = () => {
-      activity = { id: act.id, title: act.title, items: act.items };
+      activity = {
+        id: act.id, title: act.title, items: act.items,
+        baseItems: act.baseItems ?? act.items, packId: act.packId ?? null, remixCount: 0,
+      };
       titleInput.value = act.title;
       contentInput.value = itemsToText(act.items);
       refreshParse();
@@ -157,6 +165,21 @@ function renderSaved() {
 function pairItems() { return activity.items.filter(i => i.definition); }
 function gameAvailable(game) {
   return game.needsPairs ? pairItems().length >= 3 : activity.items.length >= 2;
+}
+
+/* ---------- remix: same topic, automatically generated new inputs ---------- */
+function packPool() {
+  const pack = PACKS.find(p => p.id === activity.packId);
+  if (!pack?.pool) return null;
+  return parseContent(pack.content + '\n' + pack.pool).items;
+}
+
+function doRemix() {
+  activity.remixCount = (activity.remixCount ?? 0) + 1;
+  const { items, label } = remixActivity(activity, packPool());
+  activity.items = items;
+  sfx.correct();
+  toast(`✨ Remix ${activity.remixCount}: ${label}`, 3200);
 }
 
 function renderPick() {
@@ -194,6 +217,7 @@ function renderPick() {
 }
 
 $('backToCreate').onclick = () => { sfx.click(); show('create'); };
+$('remixBtn').onclick = () => { doRemix(); renderPick(); };
 
 /* ---------- play screen ---------- */
 function play(game) {
@@ -203,6 +227,15 @@ function play(game) {
 
   const switcher = $('gameSwitcher');
   switcher.innerHTML = '';
+
+  // ✨ remix chip: same game, same topic, automatically regenerated content
+  const remix = document.createElement('button');
+  remix.className = 'switch-chip remix-chip';
+  remix.textContent = '✨';
+  remix.title = 'Remix: same game, fresh version of this topic';
+  remix.onclick = () => { doRemix(); play(currentGame); };
+  switcher.appendChild(remix);
+
   for (const g of GAMES) {
     if (!gameAvailable(g)) continue;
     const chip = document.createElement('button');
