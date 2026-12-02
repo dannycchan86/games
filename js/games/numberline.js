@@ -79,12 +79,24 @@ export default {
 
     const tickMat = new THREE.MeshStandardMaterial({ color: 0xb197fc });
     const steps = Math.round((hi - lo) / tick);
+    const stride = Math.ceil(steps / 10);          // at most ~10 labelled ticks
     for (let i = 0; i <= steps; i++) {
       const v = lo + i * tick;
-      const major = i === 0 || i === steps;
-      const t = new THREE.Mesh(new THREE.BoxGeometry(0.07, major ? 0.55 : 0.32, 0.07), tickMat);
+      const isEnd = i === 0 || i === steps;
+      const labelled = isEnd || i % stride === 0;
+      const t = new THREE.Mesh(new THREE.BoxGeometry(0.07, labelled ? 0.55 : 0.32, 0.07), tickMat);
       t.position.set(toX(v), LINE_Y, 0);
       scene.add(t);
+      if (!labelled || isEnd) continue;
+      // small number under every labelled tick, so kids can read the scale
+      const small = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.62, 0.29),
+        new THREE.MeshBasicMaterial({
+          map: textTexture(fmt(v), { width: 320, height: 150, bg: 'rgba(0,0,0,0)', color: '#6c6890', font: '700 86px Fredoka, sans-serif' }),
+          transparent: true,
+        }));
+      small.position.set(toX(v), LINE_Y - 0.62, 0);
+      scene.add(small);
     }
     for (const v of [lo, hi]) {
       const label = new THREE.Mesh(
@@ -93,7 +105,7 @@ export default {
           map: textTexture(fmt(v), { width: 512, height: 232, radius: 60, font: '700 120px Fredoka, sans-serif', border: '#b197fc' }),
           transparent: true,
         }));
-      label.position.set(toX(v), LINE_Y - 0.72, 0);
+      label.position.set(toX(v), LINE_Y - 0.78, 0);
       scene.add(label);
     }
 
@@ -124,6 +136,28 @@ export default {
     ghost.visible = false;
     scene.add(ghost);
 
+    // live value bubble above the pin: updates as you drag, so kids can see
+    // exactly where on the line they are
+    const prec = Math.pow(10, Math.max(0, -Math.floor(Math.log10(tick)) + 1));
+    const readV = () => Math.round(toV(pin.position.x) * prec) / prec;
+    const bubble = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.98, 0.46),
+      new THREE.MeshBasicMaterial({ transparent: true }));
+    bubble.position.y = 1.32;
+    pin.add(bubble);
+    let bubbleText = null;
+    function updateBubble() {
+      const txt = fmt(readV());
+      if (txt === bubbleText) return;
+      bubbleText = txt;
+      bubble.material.map?.dispose();
+      bubble.material.map = textTexture(txt, {
+        width: 420, height: 200, radius: 90, border: '#f783ac',
+        font: '700 104px Fredoka, sans-serif',
+      });
+      bubble.material.needsUpdate = true;
+    }
+
     /* ── anim state ── */
     let popT = 1, ghostT = 1, spinT = 1, shakeT = 0;
 
@@ -140,7 +174,8 @@ export default {
       prompt.material = [edgeMat, edgeMat, edgeMat, edgeMat,
         new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }),
         new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })];
-      status('Drag the marker, then check!');
+      updateBubble();
+      status('Slide the pin — its bubble shows where you are!');
       root.querySelector('#nlCount').textContent = `${idx + 1} / ${qs.length}`;
       root.querySelector('#nlBar').style.width = `${(idx / qs.length) * 100}%`;
     }
@@ -164,10 +199,13 @@ export default {
       dragging = true;
       wrap.setPointerCapture?.(e.pointerId);
       pin.position.x = worldX(e);
+      updateBubble();
       checkBtn.disabled = false;
       sfx.click();
     };
-    const move = e => { if (dragging && phase === 'drag') pin.position.x = worldX(e); };
+    const move = e => {
+      if (dragging && phase === 'drag') { pin.position.x = worldX(e); updateBubble(); }
+    };
     const up = () => { dragging = false; };
     wrap.addEventListener('pointerdown', down);
     wrap.addEventListener('pointermove', move);
@@ -180,6 +218,7 @@ export default {
         e.preventDefault();
         pin.position.x = THREE.MathUtils.clamp(
           pin.position.x + (e.key === 'ArrowRight' ? 1 : -1) * nudge / 2, -LINE_HALF, LINE_HALF);
+        updateBubble();
         checkBtn.disabled = false;
       }
       if (e.key === 'Enter' && !checkBtn.disabled) check();
@@ -192,9 +231,7 @@ export default {
       phase = 'reveal';
       checkBtn.disabled = true;
       const { target, display } = qs[idx];
-      // read the drop at one decimal finer than the tick (0–100 by 10 → whole numbers)
-      const prec = Math.pow(10, Math.max(0, -Math.floor(Math.log10(tick)) + 1));
-      const dropped = Math.round(toV(pin.position.x) * prec) / prec;
+      const dropped = readV();   // one decimal finer than the tick
       const dist = Math.abs(dropped - target);
       const ok = isClose(dropped, target, tolerance);
 
@@ -210,6 +247,7 @@ export default {
         score += pts;
         root.querySelector('#nlScore').textContent = `⭐ ${score}`;
         pin.position.x = toX(target);                 // snap to the exact spot
+        updateBubble();                               // bubble shows the exact value
         spinT = 0;
         sfx.correct();
         confetti({ count: 80, y: 0.6 });
