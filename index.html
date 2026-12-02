@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Activity Creator</title>
+<meta name="description" content="Paste your lesson content once — get a whole arcade of classroom games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script src="js/vendor/three.min.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="logo" id="logoBtn" title="Start over">
+    <span class="logo-mark">🎡</span>
+    <span class="logo-text">Activity<em>Creator</em></span>
+  </button>
+  <div class="topbar-right">
+    <span class="step-dots" id="stepDots" aria-hidden="true">
+      <span class="dot" data-step="create">1</span>
+      <span class="dot" data-step="pick">2</span>
+      <span class="dot" data-step="play">3</span>
+    </span>
+  </div>
+</header>
+
+<main id="app">
+
+  <!-- ══════════ SCREEN 1 · CREATE ══════════ -->
+  <section class="screen screen-create" id="screen-create">
+    <div class="hero">
+      <h1>What are you teaching today?</h1>
+      <p class="hero-sub">Paste your list once &mdash; get a whole arcade of games. <strong>No sign-up, nothing to install.</strong></p>
+    </div>
+
+    <div class="create-grid">
+      <div class="paste-panel card">
+        <label class="panel-label" for="titleInput">Activity title</label>
+        <input id="titleInput" class="title-input" type="text" placeholder="e.g. Spanish Animals 🐶" maxlength="60">
+
+        <label class="panel-label" for="contentInput">Your content <span class="hint">— one item per line, any format</span></label>
+        <textarea id="contentInput" rows="9" spellcheck="false"
+placeholder="Dog = Perro&#10;Cat = Gato&#10;House - Casa&#10;Water, Agua&#10;&#10;…or just a plain list:&#10;Mercury&#10;Venus&#10;Earth"></textarea>
+
+        <div class="parse-status" id="parseStatus" aria-live="polite"></div>
+
+        <div class="panel-actions">
+          <button class="btn btn-ghost" id="aiPromptBtn" title="Copies a ready-made prompt — paste it into ChatGPT, Claude or Gemini, then paste the answer back here">
+            ✨ Copy AI prompt
+          </button>
+          <button class="btn btn-primary btn-big" id="makeGamesBtn" disabled>
+            Make my games →
+          </button>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <div class="card packs-card">
+          <h2 class="side-title">⚡ Try a starter pack</h2>
+          <div class="pack-chips" id="packChips"></div>
+        </div>
+        <div class="card saved-card" id="savedCard" hidden>
+          <h2 class="side-title">📚 My activities</h2>
+          <ul class="saved-list" id="savedList"></ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ══════════ SCREEN 2 · PICK A GAME ══════════ -->
+  <section class="screen screen-pick" id="screen-pick" hidden>
+    <div class="pick-head">
+      <button class="btn btn-ghost btn-back" id="backToCreate">← Edit content</button>
+      <div class="pick-titles">
+        <h1 id="pickTitle">Pick a game</h1>
+        <p class="pick-sub" id="pickSub"></p>
+      </div>
+    </div>
+    <div class="items-strip" id="itemsStrip"></div>
+    <div class="game-grid" id="gameGrid"></div>
+  </section>
+
+  <!-- ══════════ SCREEN 3 · PLAY ══════════ -->
+  <section class="screen screen-play" id="screen-play" hidden>
+    <div class="play-bar">
+      <button class="btn btn-ghost btn-back" id="backToPick">← Games</button>
+      <h1 class="play-title" id="playTitle"></h1>
+      <div class="switcher" id="gameSwitcher" title="Same content, different game — switch instantly"></div>
+    </div>
+    <div class="game-stage" id="gameStage"></div>
+  </section>
+
+</main>
+
+<canvas id="confettiCanvas" aria-hidden="true"></canvas>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
