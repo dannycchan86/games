@@ -34,13 +34,75 @@ export function levenshtein(a, b) {
   return prev[n];
 }
 
+// ── number-aware matching ──
+// Speech recognizers freely switch between words and digits ("fifty six" for
+// an answer stored as "56", or "16" for "sixteen"), so both sides are also
+// compared as numeric VALUES when they parse as numbers. English words only;
+// digit transcripts still match digit answers in every language.
+
+const UNITS = {
+  zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
+  eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14,
+  fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+};
+const TENS = {
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70,
+  eighty: 80, ninety: 90,
+};
+
+// "fifty six" → 56, "one hundred and five" → 105, "minus three point five" → -3.5
+export function wordsToNumber(s) {
+  let toks = normalize(s).split(' ').filter(t => t && t !== 'and' && t !== 'a');
+  if (!toks.length) return NaN;
+  let sign = 1;
+  if (toks[0] === 'minus' || toks[0] === 'negative') { sign = -1; toks = toks.slice(1); }
+
+  let decimals = '';
+  const pt = toks.indexOf('point');
+  if (pt !== -1) {
+    for (const d of toks.slice(pt + 1)) {       // digits after "point", one by one
+      if (d in UNITS && UNITS[d] <= 9) decimals += UNITS[d];
+      else if (/^\d$/.test(d)) decimals += d;
+      else return NaN;
+    }
+    toks = toks.slice(0, pt);
+  }
+
+  let total = 0, cur = 0, any = false;
+  for (const t of toks) {
+    if (t in UNITS) { cur += UNITS[t]; any = true; }
+    else if (t in TENS) { cur += TENS[t]; any = true; }
+    else if (t === 'hundred') { cur = (cur || 1) * 100; any = true; }
+    else if (t === 'thousand') { total += (cur || 1) * 1000; cur = 0; any = true; }
+    else if (t === 'million') { total += (cur || 1) * 1e6; cur = 0; any = true; }
+    else return NaN;                            // a non-number word → not a number
+  }
+  if (!any && !decimals) return NaN;
+  return sign * Number(`${total + cur}.${decimals || 0}`);
+}
+
+// A plain numeral ("56", "-3.5", "3,5") or English number words → value.
+export function toNumber(s) {
+  const raw = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+([.,]\d+)?$/.test(raw)) return Number(raw.replace(',', '.'));
+  return wordsToNumber(raw);
+}
+
 export function isCorrect(heard, answer, alternatives = []) {
   const h = normalize(heard);
   if (!h) return false;
+  const hn = toNumber(heard);
   for (const cand of [answer, ...alternatives]) {
     const c = normalize(cand);
     if (!c) continue;
     if (h === c) return true;
+    // numeric match: "fifty six" ↔ "56", "16" ↔ "sixteen". When BOTH sides are
+    // numbers, the values must be equal — no fuzzy matching, so "56" ≠ "58".
+    const cn = toNumber(cand);
+    if (Number.isFinite(hn) && Number.isFinite(cn)) {
+      if (Math.abs(hn - cn) < 1e-9) return true;
+      continue;
+    }
     const letters = c.replace(/\s/g, '').length;
     if (levenshtein(h, c) <= (letters < 6 ? 1 : 2)) return true;
   }
