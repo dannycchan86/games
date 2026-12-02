@@ -497,6 +497,8 @@ textarea { line-height: 1.55; min-height: 180px; }
   border-bottom-color: transparent; border-top-color: var(--ink);
 }
 .g-head [data-tip]::after { white-space: normal; width: max-content; max-width: 240px; text-align: center; }
+/* long explanatory tooltips wrap into a bubble instead of one huge line */
+.tip-wide[data-tip]::after { white-space: normal; width: max-content; max-width: 280px; text-align: center; }
 
 /* tooltips that would clip at the viewport edge flip to the left side */
 [data-tip].tip-left::after {
