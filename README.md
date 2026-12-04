@@ -1,7 +1,7 @@
 # 🎡 Activity Creator
 
 A tiny game-making engine for teachers. Paste your lesson content once — get a whole
-arcade of classroom games: **3D Flashcards, Quiz, Maze Chase, Space Blast, Say It (speech recognition), Number Line (drag-to-estimate), Match-Up, Memory, and a 3D Spin-the-Wheel.**
+arcade of classroom games: **3D Flashcards, Quiz, Maze Chase, Space Blast, Say It (speech recognition), Number Line (drag-to-estimate), Worksheet (printable sheets), Match-Up, Memory, and a 3D Spin-the-Wheel.**
 
 No build step, no sign-up, no server. Plain HTML + ES modules + Three.js.
 
@@ -38,7 +38,7 @@ Content Engine                     Game Template Engine
 - **`js/three-kit.js`** — shared Three.js harness (renderer lifecycle, resize,
   text-to-texture with auto-fit/wrap).
 - **`js/fx.js`** — confetti, a synthesized sound kit (zero audio assets), toasts.
-- **`js/games/*.js`** — the nine templates. Wheel + Flashcards are WebGL (Three.js);
+- **`js/games/*.js`** — the ten templates. Wheel + Flashcards are WebGL (Three.js);
   Quiz, Memory, and Match-Up are DOM for accessibility and touch; Maze Chase and
   Space Blast are canvas 2D arcades (tile grid + BFS chase AI; descending answer
   pods + laser, with mouse/keyboard/touch controls); Say It uses the Web Speech API
@@ -51,6 +51,14 @@ Content Engine                     Game Template Engine
   it lands within 5% of the line's length (`js/games/numline-math.js`, unit-tested).
   Each check dispatches a bubbling `activity:item-result` DOM event
   (`{game, target, dropped, correct}`) as the analytics hook point.
+  Worksheet composes a printable sheet from the same content — Matching,
+  Word Search, Write It In, Quick Questions, Word Scramble, Cut-Out Cards —
+  with Support/Standard/Challenge differentiation printable in one click as
+  discreetly labelled versions A/B/C, each with its own answer key. The title
+  and instruction lines are click-to-edit; printing uses the browser's print
+  dialog (= free PDF export), seeded so the print matches the preview
+  (`js/games/worksheet-gen.js`, unit-tested). Everything is generated
+  locally — nothing leaves the browser.
 - **`js/main.js`** — the shell: three screens (Create → Pick → Play), localStorage
   persistence ("My activities"), and the instant game switcher.
 

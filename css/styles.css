@@ -572,3 +572,60 @@ textarea { line-height: 1.55; min-height: 180px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ── Worksheet (printable sheets) ── */
+.ws-layout { display: grid; grid-template-columns: 220px 1fr; gap: 16px; width: 100%; align-items: start; }
+.ws-controls { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; position: sticky; top: 12px; }
+.ws-controls h3 { font-family: var(--font-display); font-size: 1rem; margin: 10px 0 6px; }
+.ws-controls h3:first-child { margin-top: 0; }
+.ws-check { display: flex; gap: 8px; align-items: center; padding: 3px 0; cursor: pointer; }
+.ws-hint { font-size: .82rem; color: var(--ink-soft); margin-top: 12px; }
+.ws-levels { display: flex; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.ws-level input { position: absolute; opacity: 0; }
+.ws-level span { display: inline-block; padding: 5px 12px; border-radius: 999px; cursor: pointer; font-weight: 700; font-size: .88rem; }
+.ws-level input:checked + span { background: var(--sunshine); }
+.ws-preview { min-width: 0; }
+.ws-pages { display: flex; flex-direction: column; gap: 18px; }
+
+.ws-sheet { background: #fff; color: #222; border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 4px; padding: 34px 38px; font-family: var(--font-body, 'Nunito', sans-serif); line-height: 1.45; }
+.ws-meta { display: flex; justify-content: space-between; gap: 24px; font-weight: 700; margin-bottom: 10px; }
+.ws-meta i { display: inline-block; width: 150px; border-bottom: 2px solid #222; margin-left: 6px; }
+.ws-title { font-family: var(--font-display); font-size: 1.7rem; margin: 4px 0 14px; outline: none; }
+.ws-sec { margin: 18px 0; break-inside: avoid; }
+.ws-sec h3 { font-family: var(--font-display); font-size: 1.15rem; margin: 0 0 2px; border-bottom: 2px solid #222; padding-bottom: 2px; }
+.ws-inst { font-style: italic; margin: 4px 0 10px; outline: none; }
+.ws-inst:hover, .ws-title:hover { background: #fff8d6; }
+.ws-note { color: #777; font-style: italic; }
+.ws-match-row { display: grid; grid-template-columns: 1fr 14px 14px 1fr; gap: 6px; align-items: center; padding: 5px 0; }
+.ws-match-dot { color: #222; font-size: .6rem; text-align: center; }
+.ws-match-r { text-align: left; }
+.ws-grid { border-collapse: collapse; margin: 8px auto; }
+.ws-grid td { border: 1px solid #bbb; width: 26px; height: 26px; text-align: center; font-family: monospace; font-weight: 700; font-size: .95rem; }
+.ws-grid .ws-hit { background: #ffe68a; }
+.ws-wordlist { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; font-weight: 700; margin-top: 8px; }
+.ws-bank { border: 2px solid #222; border-radius: 10px; padding: 8px 14px; margin: 8px 0 12px; }
+.ws-write { margin: 10px 0; }
+.ws-blank { display: inline-block; min-width: 170px; border-bottom: 2px solid #222; margin-left: 10px; height: 1em; }
+.ws-blank-wide { display: block; min-width: 0; margin: 14px 0 0; }
+.ws-jumble { font-family: monospace; font-weight: 800; letter-spacing: 3px; text-transform: lowercase; }
+.ws-quiz p { margin: 10px 0 6px; }
+.ws-box { height: 56px; border: 2px solid #222; border-radius: 8px; }
+.ws-cards { display: grid; grid-template-columns: 1fr 1fr; }
+.ws-card { border: 2px dashed #888; padding: 18px 10px; text-align: center; font-weight: 700; min-height: 54px; display: flex; align-items: center; justify-content: center; }
+.ws-foot { margin-top: 22px; text-align: right; font-size: .78rem; color: #999; }
+.ws-keysheet { border-top: 6px solid var(--sunshine); }
+
+@media (max-width: 760px) {
+  .ws-layout { grid-template-columns: 1fr; }
+  .ws-controls { position: static; }
+  .ws-sheet { padding: 20px 16px; }
+}
+
+@media print {
+  body.ws-printing * { visibility: hidden; }
+  body.ws-printing .ws-pages, body.ws-printing .ws-pages * { visibility: visible; }
+  body.ws-printing .ws-pages { position: absolute; left: 0; top: 0; width: 100%; gap: 0; }
+  body.ws-printing .ws-sheet { border: none; box-shadow: none; border-radius: 0; padding: 0; page-break-after: always; }
+  body.ws-printing .ws-keysheet { border-top: none; }
+  .ws-inst:hover, .ws-title:hover { background: none; }
+}
