@@ -107,6 +107,9 @@ export default {
       }
       const ws = makeWordSearch(entries.map(e => e.word), rng,
         { maxSize: lv.gridMax, diagonals: lv.diagonals, reversed: lv.reversed });
+      if (!ws.placed.length) {
+        return { body: `<h3>Word Search</h3><p class="ws-note">These words are too long for this level’s grid — Standard and Challenge use bigger grids!</p>`, key: '' };
+      }
       const found = new Set(ws.placed.map(p => p.word));
       const hits = new Set();
       for (const { word, row, col, dr, dc } of ws.placed) {
@@ -135,7 +138,7 @@ export default {
         ? `<div class="ws-write"><b>${i + 1}.</b> ${esc(it.term)} — what does it mean?<span class="ws-blank ws-blank-wide"></span></div>`
         : `<div class="ws-write"><b>${i + 1}.</b> ${esc(it.definition)}<span class="ws-blank"></span></div>`).join('');
       return {
-        body: `<h3>Write It In</h3>${inst('i-write', lv.flip
+        body: `<h3>Write It In</h3>${inst(`i-write-${lv.label}`, lv.flip
           ? 'Write what each word means.' : 'Write the word that fits each clue.')}${bank}${rows}`,
         key: `<h3>Write It In</h3><ol>${qs.map(it =>
           `<li>${esc(lv.flip ? it.definition : it.term)}</li>`).join('')}</ol>`,
@@ -155,7 +158,7 @@ export default {
     function secScramble(lv, rng) {
       const qs = seededShuffle(items, rng);
       return {
-        body: `<h3>Word Scramble</h3>${inst('i-scramble', lv.keepFirst
+        body: `<h3>Word Scramble</h3>${inst(`i-scramble-${lv.label}`, lv.keepFirst
           ? 'Unscramble each word — the first letter is already in place.'
           : 'Unscramble each word. The clue will help you!')}
           ${qs.map((it, i) => `<div class="ws-write"><b>${i + 1}.</b>
@@ -240,14 +243,16 @@ export default {
     };
 
     let restoreSingle = false;
+    const beforePrint = () => document.body.classList.add('ws-printing');
     const afterPrint = () => {
       document.body.classList.remove('ws-printing');
       if (restoreSingle) { restoreSingle = false; render(); }
     };
+    // beforeprint also covers the browser's own Ctrl/Cmd+P.
+    window.addEventListener('beforeprint', beforePrint);
     window.addEventListener('afterprint', afterPrint);
     const doPrint = () => {
-      document.body.classList.add('ws-printing');
-      // Fallback for browsers that skip afterprint: print() blocks, clean up after.
+      beforePrint();
       setTimeout(() => window.print(), 50);
     };
     root.querySelector('#wsPrint').onclick = () => { render(); doPrint(); };
@@ -256,6 +261,7 @@ export default {
     render();
 
     return () => {
+      window.removeEventListener('beforeprint', beforePrint);
       window.removeEventListener('afterprint', afterPrint);
       document.body.classList.remove('ws-printing');
     };

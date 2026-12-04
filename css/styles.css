@@ -622,10 +622,30 @@ textarea { line-height: 1.55; min-height: 180px; }
 }
 
 @media print {
-  body.ws-printing * { visibility: hidden; }
-  body.ws-printing .ws-pages, body.ws-printing .ws-pages * { visibility: visible; }
-  body.ws-printing .ws-pages { position: absolute; left: 0; top: 0; width: 100%; gap: 0; }
-  body.ws-printing .ws-sheet { border: none; box-shadow: none; border-radius: 0; padding: 0; page-break-after: always; }
+  /* Hide the app chrome outright (visibility alone kept its layout space and
+     the sheet stayed clipped inside .game-stage's overflow:hidden). */
+  body.ws-printing .topbar,
+  body.ws-printing .play-bar,
+  body.ws-printing .g-head,
+  body.ws-printing .g-foot,
+  body.ws-printing .ws-controls,
+  body.ws-printing #confettiCanvas,
+  body.ws-printing .toast { display: none !important; }
+  /* Unclamp every ancestor so the sheets flow as normal printed pages. */
+  body.ws-printing #app,
+  body.ws-printing .screen-play,
+  body.ws-printing .game-stage,
+  body.ws-printing .g-body,
+  body.ws-printing .ws-layout,
+  body.ws-printing .ws-preview,
+  body.ws-printing .ws-pages {
+    display: block !important; position: static !important; overflow: visible !important;
+    min-height: 0 !important; height: auto !important; max-width: none !important;
+    padding: 0 !important; margin: 0 !important; background: #fff !important;
+    border: none !important; box-shadow: none !important; border-radius: 0 !important;
+  }
+  body.ws-printing { background: #fff !important; }
+  body.ws-printing .ws-sheet { border: none; box-shadow: none; border-radius: 0; padding: 0; margin: 0; page-break-after: always; }
   body.ws-printing .ws-keysheet { border-top: none; }
   .ws-inst:hover, .ws-title:hover { background: none; }
 }
